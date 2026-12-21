@@ -11,9 +11,11 @@ PT.world = {
   stoveT: 0,                       // 炉火耐久累计（游戏分钟）
   saveT: 0,
 
-  /* ---------------- 加载场景 ---------------- */
+  /* ---------------- 加载场景 ----------------
+   * 注意：调用方须先保证场景底图已加载（PT.ensureScene / main 的 goTo 已处理） */
   load(id, at) {
     const S = PT.DATA.scenes[id];
+    if (!S) return;
     this.current = id;
     this.grounds = S.ground.map(g => Object.assign({}, g));
     this.plats = S.plats.map(p => Object.assign({}, p));
@@ -135,6 +137,11 @@ PT.world = {
       if (!pr.clickable) continue;
       const hw = pr.clickW || 60, hh = pr.clickH || 110;
       if (Math.abs(wx - pr.x) <= hw && wy >= pr.y - hh && wy <= pr.y + hh * 0.6) {
+        // 联机：访客点击 → 请求房主执行（房主权威）
+        if (PT.Net && PT.Net.isGuest()) {
+          if (PT.Net.state === 'online' && !PT.Net.pausedNow()) PT.Net.request('clickProp', { idx: this.props.indexOf(pr) });
+          return true;
+        }
         this.interact(pr);
         return true;
       }
@@ -144,6 +151,11 @@ PT.world = {
 
   interact(pr) {
     if (!pr) return;
+    // 联机：访客的交互统一交给房主执行（避免两端各自改状态）
+    if (PT.Net && PT.Net.isGuest()) {
+      if (PT.Net.state === 'online' && !PT.Net.pausedNow()) PT.Net.request('clickProp', { idx: this.props.indexOf(pr) });
+      return;
+    }
     switch (pr.type) {
       case 'sign': {
         // 指示牌：首次阅读收录进日记·教程，之后只提示去日记翻看
@@ -214,13 +226,21 @@ PT.world = {
     }
   },
 
-  /* ---------------- 场景传送 ---------------- */
+  /* ---------------- 场景传送 ----------------
+   * P1：先等目标场景底图就绪（异步），再开始黑场过渡；避免切到未加载场景时出现空白 */
   goTo(to, at) {
+    if (this.freeze) return;
     this.freeze = true;
-    this.transition = {
-      t: 0, dur: 0.5,
-      after: () => { this.load(to, at); this.freeze = false; },
+    const start = () => {
+      this.transition = {
+        t: 0, dur: 0.5,
+        after: () => { this.load(to, at); this.freeze = false; },
+      };
     };
+    if (PT.hasAsset(PT.SCENE_ASSETS[to])) { start(); return; }
+    this.transition = null;
+    PT.ui.toast('正在前往下一处……');
+    PT.ensureScene(to, () => { start(); });
   },
 
   onPlayerDeath() {
@@ -255,6 +275,8 @@ PT.world = {
 
   /* ---------------- 更新 ---------------- */
   update(dt) {
+    // N2：局域网访客不跑模拟，只渲染房主快照
+    if (PT.Net && PT.Net.isGuest()) return;
     // 屏幕震动衰减
     if (this.shakeT > 0) { this.shakeT -= dt; if (this.shakeT <= 0) this.shakeMag = 0; }
 
@@ -311,7 +333,10 @@ PT.world = {
   /* ---------------- 绘制 ---------------- */
   draw(ctx) {
     const S = PT.DATA.scenes[this.current];
-    ctx.drawImage(PT.assets[S.bg], 0, 0, PT.W, PT.H);
+    if (!S) return;
+    const bg = PT.assets[S.bg];
+    if (bg && bg.width) ctx.drawImage(bg, 0, 0, PT.W, PT.H);
+    else { ctx.fillStyle = '#0d0a14'; ctx.fillRect(0, 0, PT.W, PT.H); }
 
     // 平台可视化（细长的深色岩沿）
     for (const pl of this.plats) {

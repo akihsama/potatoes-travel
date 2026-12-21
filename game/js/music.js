@@ -53,8 +53,9 @@ PT.Music = {
       this.enabled = !this.muted;
       this.started = true;
       this.applyGain();
-      // 默认主氛围走 MP3 音轨（场景自适应在 update 里切换）
-      this.playMood(this.mood());
+      // P1：音乐延迟到首屏稳定后再起播/下载（见 update 中的 _armAt），避免与标题图抢带宽
+      this._armed = false;
+      this._armAt = performance.now() + 2500;
     } catch (e) {
       console.warn('Music init skipped:', e);
     }
@@ -159,6 +160,10 @@ PT.Music = {
   /* 主循环：保证音轨随场景切换；synth 兜底时调度点缀 */
   update() {
     if (!this.started) return;
+    if (!this._armed) {
+      if (performance.now() < this._armAt) return;
+      this._armed = true;
+    }
     this.playMood(this.mood());
     if (!this.useSynth || !this.enabled) return;
     const c = this.ctx, now = c.currentTime;

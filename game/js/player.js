@@ -59,6 +59,8 @@ PT.makePlayer = function (x, feetY, opts = {}) {
 
     update(dt) {
       if (this.dead) return;
+      // N2：局域网访客不跑本地模拟——2P 由房主权威模拟，访客只渲染快照
+      if (this.slot === 2 && PT.Net && PT.Net.isGuest()) return;
       const G = PT.G, I = PT.Input;
       // 输入轨切换：2P 读第二套映射（down2/pressed2）
       const isDown = this.slot === 2 ? (k => I.isDown2(k)) : (k => I.isDown(k));

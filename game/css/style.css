@@ -205,6 +205,42 @@ canvas#game {
   -webkit-tap-highlight-color: transparent; cursor: pointer;
 }
 .mutebtn:active { background: rgba(124, 92, 196, .68); border-color: #c8b0ff; color: #fff; }
+/* 语言切换按钮（仅标题页左上角显示；切换会刷新页面，避免游玩中途丢失未存档进度） */
+.lbtn {
+  position: absolute; top: 2.5%; left: 2.5%; z-index: 46;
+  min-width: clamp(40px, 5.4vw, 52px); height: clamp(40px, 5.6vw, 54px);
+  padding: 0 10px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 12px;
+  background: rgba(30, 22, 52, .46);
+  border: 2px solid rgba(150, 120, 220, .5);
+  color: #d8c8f5; font-size: clamp(13px, 1.7vw, 16px); font-weight: 600; letter-spacing: 1px;
+  font-family: inherit; cursor: pointer;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.lbtn:active, .lbtn:hover { background: rgba(124, 92, 196, .68); border-color: #c8b0ff; color: #fff; }
+/* 进入游戏后隐藏语言按钮（标题层隐藏时） */
+#title.hidden ~ #btn-lang { display: none; }
+/* 英文 "Fullscreen" 较长：按钮按文字自适应加宽，音乐键略微左移留出间距 */
+html[lang="en"] .fsbtn {
+  width: auto; min-width: clamp(52px, 7vw, 68px); padding: 0 5px;
+  letter-spacing: 0; font-size: clamp(10px, 1.3vw, 13px);
+}
+html[lang="en"] .mutebtn { right: calc(2.5% + clamp(58px, 8vw, 76px) + 6px); }
+/* 英文标题较长：窄屏/横屏手机上缩小标题与按钮，避免与右上角按钮重叠 */
+@media (max-height: 520px), (max-width: 900px) {
+  html[lang="en"] .title-box h1 { font-size: clamp(34px, 7.2vw, 58px); letter-spacing: 3px; }
+  html[lang="en"] .tagline { font-size: 13px; letter-spacing: 1px; margin: 8px 0 14px; }
+  html[lang="en"] .mbtn { width: min(250px, 62vw); padding: 9px 0; margin: 7px auto; font-size: 16px; letter-spacing: 2px; }
+  html[lang="en"] .hint { margin-top: 10px; font-size: 11px; letter-spacing: 0; }
+  html[lang="en"] .tbtn { letter-spacing: 0; font-size: clamp(11px, 1.6vw, 15px); }
+  html[lang="en"] .tbtn-mini {
+    width: auto; min-width: var(--mini); aspect-ratio: auto; height: var(--mini);
+    padding: 0 8px; border-radius: 10px; font-size: clamp(10px, 1.45vw, 13px);
+  }
+  html[lang="en"] .tbtn-jump { font-size: clamp(15px, 2.2vw, 21px); }
+}
 /* ---------- 触屏虚拟按键 ---------- */
 #touch-ui {
   position: absolute; inset: 0; z-index: 30;
@@ -355,3 +391,58 @@ body.touch-on #touch-ui { display: block; }
   text-shadow: 0 0 2px rgba(235, 220, 180, .55), 0 0 1px rgba(58, 42, 24, .35);
 }
 .letter-line:last-child { margin-bottom: 0; }
+
+/* ---------- 局域网联机（N1–N3） ---------- */
+.boot-tip { margin-top: 10px; color: #c8b0ff; letter-spacing: 2px; min-height: 18px; }
+#lan-lobby { z-index: 50; }
+.lan-panel { width: min(620px, 92vw); text-align: center; }
+.lan-panel .panel-head { text-align: left; }
+.lan-lead { font-size: 15px; line-height: 1.9; color: #b8aad8; letter-spacing: 1px; margin-bottom: 18px; }
+.lan-panel .mbtn { width: min(320px, 78vw); }
+.lan-step.hidden { display: none !important; }
+.lan-code {
+  font-family: Consolas, "Courier New", monospace; font-size: 56px; font-weight: 700;
+  letter-spacing: 14px; padding-left: 14px; color: #ffe1a0; margin: 6px 0 10px;
+  text-shadow: 0 0 24px rgba(255, 196, 110, .5), 0 3px 0 #4a3560;
+}
+.lan-status-text { font-size: 15px; color: #d8c8f5; letter-spacing: 1px; min-height: 22px; margin: 6px 0 10px; }
+.lan-tip { font-size: 12.5px; line-height: 1.8; color: #8f86a3; letter-spacing: .5px; margin: 8px 0; word-break: break-all; }
+.lan-tip b { color: #ffd9a0; font-weight: 600; }
+.lan-input {
+  display: block; width: 220px; margin: 8px auto 12px; padding: 12px 0;
+  text-align: center; text-transform: uppercase; letter-spacing: 10px; font-size: 28px;
+  font-family: Consolas, "Courier New", monospace; font-weight: 700;
+  color: #ffe1a0; background: #171126; border: 1px solid #6b4fa0; border-radius: 10px;
+  outline: none; user-select: text;
+}
+.lan-input:focus { border-color: #c8b0ff; box-shadow: 0 0 16px rgba(124, 92, 196, .45); }
+.lan-input::placeholder { font-size: 16px; letter-spacing: 2px; font-weight: 400; color: #6f6685; font-family: inherit; }
+.lan-err { font-size: 14px; color: #ff8a8a; min-height: 20px; margin: 6px 0; letter-spacing: 1px; }
+#lan-notice { z-index: 70; }
+.lan-notice-box {
+  max-width: min(520px, 88vw); text-align: center; padding: 26px 34px;
+  background: rgba(20, 14, 34, .97); border: 1px solid #6b4fa0; border-radius: 12px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, .6);
+}
+#lan-notice-text { font-size: 18px; line-height: 1.9; color: #e8dcff; letter-spacing: 1px; margin-bottom: 12px; }
+#lan-status {
+  position: absolute; left: 12px; bottom: 10px; z-index: 36;
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px 6px 14px; border-radius: 20px;
+  background: rgba(20, 14, 34, .78); border: 1px solid rgba(107, 79, 160, .7);
+  font-size: 12.5px; color: #c8b8e8; letter-spacing: 1px;
+  max-width: calc(100vw - 24px);
+}
+.lan-leave-btn {
+  padding: 4px 12px; font-size: 12px; color: #ffd9d9; cursor: pointer;
+  background: rgba(120, 50, 70, .55); border: 1px solid rgba(255, 138, 138, .55); border-radius: 14px;
+  font-family: inherit; letter-spacing: 1px;
+}
+.lan-leave-btn:hover { background: rgba(160, 60, 80, .75); }
+@media (max-height: 560px), (max-width: 720px) {
+  .lan-code { font-size: 38px; letter-spacing: 10px; margin: 2px 0 6px; }
+  .lan-lead { font-size: 13px; line-height: 1.7; margin-bottom: 10px; }
+  .lan-panel .mbtn { padding: 9px 0; margin: 7px auto; font-size: 16px; }
+  .lan-status-text { font-size: 13px; margin: 4px 0 6px; }
+  .lan-tip { font-size: 11.5px; margin: 5px 0; }
+}

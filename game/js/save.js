@@ -36,6 +36,8 @@ PT.Save = {
     d.x = Math.round(PT.player ? PT.player.x : d.x);
     d.y = Math.round(PT.player ? PT.player.y : d.y);
     d.scene = PT.world ? PT.world.current : d.scene;
+    // 联机期间（房主/访客/房间内）不写 localStorage，避免覆盖单人存档；进度由房主内存保存
+    if (PT.Net && PT.Net.active()) return;
     localStorage.setItem(this.KEY, JSON.stringify(d));
   },
 

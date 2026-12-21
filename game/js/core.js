@@ -199,24 +199,95 @@ PT.MANIFEST = {
   scene_title: 'assets/scenes/title.png',
 };
 
+/* ---------------- 素材加载（P1：标题优先 / 首屏分级 / 场景按需） ----------------
+ * - 先只加载 title 图 → 标题立即可见
+ * - 再加载 BOOT 组（木屋 + 角色姿势 + 图标）→ 解锁「开始游戏」按钮
+ * - 其余大图（其它场景/敌人/标题图）在后台低优先级加载
+ * - world.load 前用 PT.ensureScene() 保证场景底图已就绪（必要时异步等待）
+ * - 旧接口 PT.loadAssets(onProgress, onDone) 保留：加载全部素材 */
+PT._imgs = {};          // key → { state: 'idle'|'loading'|'done'|'error', im }
+PT._waiters = {};       // key → [fn(ok)]
+
+PT._loadOne = function (key) {
+  const rec = PT._imgs[key] || (PT._imgs[key] = { state: 'idle', im: null });
+  if (rec.state === 'done' || rec.state === 'loading') return;
+  rec.state = 'loading';
+  const im = new Image();
+  im.onload = () => {
+    PT.assets[key] = im; rec.im = im; rec.state = 'done';
+    const ws = PT._waiters[key] || []; PT._waiters[key] = [];
+    ws.forEach(fn => { try { fn(true); } catch (e) { console.error(e); } });
+  };
+  im.onerror = () => {
+    rec.state = 'error';
+    const ws = PT._waiters[key] || []; PT._waiters[key] = [];
+    ws.forEach(fn => { try { fn(false); } catch (e) { console.error(e); } });
+  };
+  im.src = PT.MANIFEST[key];
+};
+
+PT.hasAsset = function (key) { const r = PT._imgs[key]; return !!(r && r.state === 'done'); };
+
+PT.ensureAsset = function (key, cb) {
+  if (!PT.MANIFEST[key]) { cb && cb(false); return; }
+  const rec = PT._imgs[key];
+  if (rec && rec.state === 'done') { cb && cb(true); return; }
+  if (rec && rec.state === 'error') { cb && cb(false); return; }
+  if (cb) (PT._waiters[key] = PT._waiters[key] || []).push(cb);
+  PT._loadOne(key);
+};
+
+/* 简单并发队列：已完成的 key 同步跳过 */
+PT._runQueue = function (keys, concurrency, onProgress, onDone) {
+  const total = keys.length;
+  if (!total) { onDone && onDone(); return; }
+  let i = 0, active = 0, finished = 0;
+  const tick = () => {
+    while (active < concurrency && i < total) {
+      const key = keys[i++];
+      if (PT.hasAsset(key)) { finished++; onProgress && onProgress(finished / total); continue; }
+      active++;
+      PT.ensureAsset(key, () => {
+        active--; finished++;
+        onProgress && onProgress(finished / total);
+        if (finished >= total) { onDone && onDone(); return; }
+        tick();
+      });
+    }
+  };
+  tick();
+};
+
+/* 首屏（进入木屋即要用到）的素材组 */
+PT.BOOT_ASSETS = [
+  'scene_cabin',
+  'pose_idle', 'pose_roll', 'pose_bounce', 'pose_dash', 'pose_squash', 'pose_glow',
+  'pose_idle_nosp', 'pose_roll_nosp', 'pose_bounce_nosp', 'pose_dash_nosp', 'pose_squash_nosp', 'pose_glow_nosp',
+  'ui_heart', 'ui_stamina', 'ui_clock', 'ui_slot', 'ui_diary', 'ui_signpost',
+  'item_lightbomb', 'item_bounce', 'item_shell', 'item_incense', 'item_sunbottle',
+  'res_moss', 'res_wood', 'res_spring', 'res_stone', 'res_laurel', 'res_moonflower', 'res_dew', 'res_star',
+];
+
+PT.SCENE_ASSETS = {
+  cabin: 'scene_cabin', yard: 'scene_yard', meadow: 'scene_meadow',
+  grass: 'scene_grass', forest: 'scene_forest', arena: 'scene_arena',
+};
+
+/* 场景底图按需加载（已就绪时同步回调） */
+PT.ensureScene = function (sceneId, cb) {
+  const key = PT.SCENE_ASSETS[sceneId];
+  if (!key) { cb && cb(false); return; }
+  PT.ensureAsset(key, cb);
+};
+
 PT.loadAssets = function (onProgress, onDone) {
-  const keys = Object.keys(PT.MANIFEST);
-  let loaded = 0;
-  keys.forEach(k => {
-    const im = new Image();
-    im.onload = im.onerror = () => {
-      PT.assets[k] = im;
-      if (++loaded >= keys.length) { PT.ready = true; onDone && onDone(); }
-    };
-    im.src = PT.MANIFEST[k];
-    onProgress && onProgress(loaded / keys.length);
-  });
+  PT._runQueue(Object.keys(PT.MANIFEST), 6, onProgress, () => { PT.ready = true; onDone && onDone(); });
 };
 
 /* 图片绘制助手：以 (cx, baseY) 为底部中心锚点缩放绘制 */
 PT.drawImg = function (ctx, key, cx, baseY, targetH, flip = false, alpha = 1) {
   const im = PT.assets[key];
-  if (!im) return;
+  if (!im || !im.width) return;
   const s = targetH / im.height;
   const w = im.width * s, h = targetH;
   const prev = ctx.globalAlpha;

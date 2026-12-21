@@ -6,6 +6,11 @@ PT.main = {
   state: 'loading',
   ctx: null,
   last: 0,
+  bootPct: 0,           // P1：首屏（木屋可玩）素材加载进度 0..1
+  bootDone: false,      // 首屏素材是否就绪（标题页「开始」按钮可用）
+  bootFail: false,      // 标题图加载失败（file:// 下不应发生）
+  _bgPct: 0,            // 后台预加载进度 0..1（仅展示用）
+  _pendingStart: null,  // 等待场景图就绪后执行的开局动作
 
   init() {
     const cv = this.$('game');
@@ -36,17 +41,62 @@ PT.main = {
       if (PT.main.state === 'ending' && PT.ui.ending) PT.ui.endingAnyKey();
     });
 
-    PT.loadAssets(null, () => {
+    /* P1 分级加载：
+     * 1) 只等标题图 → 标题立即出现（可交互）
+     * 2) 首屏素材组（木屋 + 角色 + 图标）加载完 → 「开始游戏」按钮亮起
+     * 3) 其余素材在后台空闲时并发预载（不阻塞标题） */
+    PT.ensureAsset('scene_title', () => {
       this.state = 'title';
       this.$('title').classList.remove('hidden');
+      this._syncTitleButtons();
+      this._startBootLoad();
     });
     requestAnimationFrame(t => this.loop(t));
+  },
+
+  /* 首屏素材：木屋即可开玩；其余后台预载 */
+  _startBootLoad() {
+    if (this._bootStarted) return;
+    this._bootStarted = true;
+    const keys = PT.BOOT_ASSETS.slice();
+    PT._runQueue(keys, 6, p => { this.bootPct = p; }, () => {
+      this.bootDone = true;
+      this.bootPct = 1;
+      this._syncTitleButtons();
+    });
+    // 后台：其余素材（不含已在队列里的），空闲时加载
+    const rest = Object.keys(PT.MANIFEST).filter(k => k !== 'scene_title' && !keys.includes(k));
+    const bgStart = () => {
+      const idle = window.requestIdleCallback || (fn => setTimeout(() => fn({ timeRemaining: () => 8 }), 120));
+      idle(() => {
+        PT._runQueue(rest, 2, p => { this._bgPct = p; }, () => { this._bgPct = 1; PT.ready = true; });
+      }, { timeout: 600 });
+    };
+    if (document.readyState === 'complete') bgStart(); else window.addEventListener('load', bgStart, { once: true });
+  },
+
+  _syncTitleButtons() {
+    const ready = this.bootDone;
+    for (const id of ['btn-new', 'btn-new-duo', 'btn-continue']) {
+      const el = this.$(id);
+      if (!el) continue;
+      if (id === 'btn-continue') el.disabled = !ready || !PT.Save.hasSave();
+      else el.disabled = !ready;
+    }
+    const lanBtn = this.$('btn-lan');
+    if (lanBtn) lanBtn.disabled = !ready;
+    const tip = this.$('boot-tip');
+    if (tip) {
+      tip.textContent = ready ? '' : ('正在点亮灯芯…… ' + Math.round((this.bootPct || 0) * 100) + '%');
+      tip.classList.toggle('hidden', ready);
+    }
   },
 
   $: id => document.getElementById(id),
 
   /* ---------------- 开局 ---------------- */
   newGame(duo) {
+    if (PT.Net && PT.Net.isGuest() && PT.Net.state !== 'online') return;
     PT.G = PT.Save.default();
     PT.G.duo = !!duo;                       // 模式选择：独自旅行 / 双人同行
     PT.resetPlayers(500, 916, PT.G.duo);
@@ -61,16 +111,29 @@ PT.main = {
   },
 
   continueGame() {
+    if (PT.Net && PT.Net.isGuest()) return;
+    if (!this.bootDone) return;
     const d = PT.Save.load();
-    PT.G = d || PT.Save.default();
-    PT.resetPlayers(PT.G.x, 0, PT.G.duo);   // 按存档记录的模式恢复人数
-    PT.world.load(PT.G.scene);
+    const G = d || PT.Save.default();
+    const start = () => {
+      PT.G = G;
+      PT.resetPlayers(PT.G.x, 0, PT.G.duo);   // 按存档记录的模式恢复人数
+      PT.world.load(PT.G.scene);
+      this.$('title').classList.add('hidden');
+      this.state = 'play';
+      PT.ui.hintT = 0;
+      PT.ui.toast(PT.G.flags.dawn
+        ? '光明已至。永夜结束了——世界随你走动。'
+        : (PT.G.duo ? '欢迎回来，两只土豆蛋。永夜还在等你。' : '欢迎回来。永夜还在等你。'));
+    };
+    // P1：存档所在场景底图可能尚未后台加载完 → 等它就绪再进场
+    if (PT.hasAsset(PT.SCENE_ASSETS[PT.G.scene])) { start(); return; }
+    this.state = 'loading';
     this.$('title').classList.add('hidden');
-    this.state = 'play';
-    PT.ui.hintT = 0;
-    PT.ui.toast(PT.G.flags.dawn
-      ? '光明已至。永夜结束了——世界随你走动。'
-      : (PT.G.duo ? '欢迎回来，两只土豆蛋。永夜还在等你。' : '欢迎回来。永夜还在等你。'));
+    PT.ensureScene(PT.G.scene, ok => {
+      if (!ok) { this.state = 'title'; this.$('title').classList.remove('hidden'); return; }
+      start();
+    });
   },
 
   toEnding() {
@@ -112,8 +175,8 @@ PT.main = {
   },
 
   /* ---------------- 物品使用 ---------------- */
-  useItem(id) {
-    const G = PT.G, p = PT.player;
+  useItem(id, who) {
+    const G = PT.G, p = who || PT.player;
     if (G.items[id] <= 0) { PT.ui.toast('还没有这个物品'); return; }
     if (id === 'lightbomb') {
       PT.ents.addProj(p.x + p.facing * 20, p.feetY - 44, p.facing);
@@ -142,11 +205,11 @@ PT.main = {
   },
 
   /* 驯化影鼠：有影鼠饵且靠近野生影鼠时按 R（最多 3 只） */
-  tryTameRat() {
+  tryTameRat(who) {
     const G = PT.G;
     if (G.tamedRatCount >= 3) { PT.ui.toast('最多只能驯化 3 只影鼠'); return; }
     if (G.items.rat_bait <= 0) { PT.ui.toast('需要「影鼠饵」——炼金台合成：苔藓×2 + 星屑×1'); return; }
-    const p = PT.player;
+    const p = who || PT.player;
     let target = null, bd = 170;
     for (const e of PT.ents.list) {
       if (e.type !== 'enemy' || e.kind !== 'rat' || e.tamed || !e.alive) continue;
@@ -169,6 +232,10 @@ PT.main = {
   /* ---------------- 全局按键路由 ---------------- */
   handleKeys() {
     const I = PT.Input;
+    // 访客：所有写操作已由 PT.Net 包装为向房主发请求；这里只负责推进对白/关面板等按键
+    if (PT.Net && PT.Net.isGuest()) {
+      if (I.justPressed('mute')) { PT.Music.toggleMute(); return; }
+    }
     // 背景音乐开关（任何时候可用）
     if (I.justPressed('mute')) { PT.Music.toggleMute(); return; }
     // 覆盖层开启时
@@ -228,14 +295,22 @@ PT.main = {
 
     PT.ui.update(dt);
     PT.Music.update();
+    if (PT.Net) PT.Net.tick(dt, ts);
 
     if (this.state === 'play') {
       PT.ui.hintT += dt;
-      this.handleKeys();
-      // 注意：不能因 freeze 跳过 world.update——传送过渡/睡眠黑场的推进
-      // 依赖 world.update 内部的 transition 处理；freeze 只冻结玩法部分。
-      if (!PT.ui.open) PT.world.update(dt);
-      else PT.Input.endFrame();
+      // N3：联机对端掉线时暂停本地模拟与按键（访客本身不模拟，只停输入）。
+      if (PT.Net && PT.Net.pausedNow()) { PT.Input.endFrame(); }
+      else {
+        this.handleKeys();
+        // 注意：不能因 freeze 跳过 world.update——传送过渡/睡眠黑场的推进
+        // 依赖 world.update 内部的 transition 处理；freeze 只冻结玩法部分。
+        if (!PT.ui.open) PT.world.update(dt);
+        else PT.Input.endFrame();
+      }
+    } else if (this.state === 'title') {
+      // 标题页：刷新首屏加载进度提示（节流到每 ~120ms 一次）
+      if (!this._tipAt || ts - this._tipAt > 120) { this._tipAt = ts; this._syncTitleButtons(); }
     }
 
     /* ---- 渲染 ---- */
@@ -243,7 +318,15 @@ PT.main = {
     if (this.state === 'loading') {
       ctx.fillStyle = '#0d0a14'; ctx.fillRect(0, 0, PT.W, PT.H);
       ctx.fillStyle = '#a99cc9'; ctx.font = '400 26px "PingFang SC", sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('正在点亮灯芯……（加载素材）', PT.W / 2, PT.H / 2);
+      if (!PT.hasAsset('scene_title')) {
+        ctx.fillText('正在点亮灯芯……', PT.W / 2, PT.H / 2);
+      } else {
+        // 已在后台加载存档场景（continueGame）
+        const p = PT.clamp(this._bgPct || 0, 0, 1);
+        ctx.fillText('正在前往记忆中的地方……', PT.W / 2, PT.H / 2 - 10);
+        ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(PT.W / 2 - 180, PT.H / 2 + 26, 360, 8);
+        ctx.fillStyle = '#8f7fb8'; ctx.fillRect(PT.W / 2 - 180, PT.H / 2 + 26, 360 * p, 8);
+      }
     } else if (this.state === 'title') {
       if (PT.assets.scene_title) ctx.drawImage(PT.assets.scene_title, 0, 0, PT.W, PT.H);
     } else {

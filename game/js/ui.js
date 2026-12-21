@@ -631,8 +631,8 @@ PT.ui = {
       this.toastT -= dt;
       if (this.toastT <= 0) this.$('toast').classList.add('hidden');
     }
-    // 睡眠过渡
-    if (this.sleep) {
+    // 睡眠过渡（联机访客：由房主快照镜像驱动，不自行结算）
+    if (this.sleep && !(PT.Net && PT.Net.isGuest())) {
       this.sleep.t += dt;
       if (this.sleep.phase === 'out' && this.sleep.t >= 0.9) {
         this._applySleep();
@@ -643,8 +643,8 @@ PT.ui = {
         PT.world.freeze = false;
       }
     }
-    // 结局推进
-    if (this.ending) {
+    // 结局推进（联机访客：由房主快照驱动）
+    if (this.ending && !(PT.Net && PT.Net.isGuest())) {
       this.ending.t += dt;
       if (this.ending.idx === 0) this._endingAdvance();
       else if (this.ending.t > 2.2 && this.ending.idx < PT.DATA.ending.length) this._endingAdvance();

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>土豆旅行 · Potato Travel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='33' rx='26' ry='20' fill='%23c98a4b'/%3E%3Cellipse cx='32' cy='31' rx='22' ry='15' fill='%23e0aa6b'/%3E%3Ccircle cx='24' cy='28' r='2.5' fill='%238a5a2b'/%3E%3Ccircle cx='39' cy='35' r='2.5' fill='%238a5a2b'/%3E%3Ccircle cx='36' cy='25' r='1.8' fill='%238a5a2b'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -18,8 +19,62 @@
       <button id="btn-new" class="mbtn">独自旅行</button>
       <button id="btn-new-duo" class="mbtn">双人同行</button>
       <button id="btn-continue" class="mbtn">继续旅程</button>
+      <button id="btn-lan" class="mbtn">局域网联机</button>
+      <p id="boot-tip" class="hint boot-tip hidden"></p>
       <p class="hint">1P：WASD · 空格 · E · L ｜ 2P：方向键 · 右Shift · ; · .</p>
     </div>
+  </div>
+
+  <!-- 局域网联机大厅（N1：建房 / 房间码加入） -->
+  <div id="lan-lobby" class="overlay hidden">
+    <div class="panel lan-panel">
+      <div class="panel-head">
+        <h2>🏮 局域网联机</h2>
+        <button id="btn-lan-close" class="pbtn" type="button">✕ 关闭</button>
+      </div>
+
+      <div id="lan-step-choose" class="lan-step">
+        <p class="lan-lead">同一个 Wi-Fi / 局域网里的两台设备，一起在永夜里旅行。<br>房主运行游戏，朋友作为访客加入。</p>
+        <button id="btn-lan-mode-host" class="mbtn" type="button">创建房间（我是房主）</button>
+        <button id="btn-lan-mode-guest" class="mbtn" type="button">加入房间（我是访客）</button>
+        <p id="lan-url-hint" class="lan-tip"></p>
+      </div>
+
+      <div id="lan-step-host" class="lan-step hidden">
+        <p class="lan-lead">房间已创建。让朋友用同一局域网打开游戏 →「局域网联机」→「加入房间」，输入下面的房间码：</p>
+        <div id="lan-code-big" class="lan-code">····</div>
+        <p id="lan-guest-count" class="lan-tip">等待玩家加入（0/1）</p>
+        <p id="lan-host-status" class="lan-status-text">正在创建房间……</p>
+        <p class="lan-tip">朋友的浏览器打开：<b id="lan-host-url"></b></p>
+        <button id="btn-lan-start" class="mbtn" type="button" disabled>开始冒险</button>
+        <button id="btn-lan-leave" class="mbtn mbtn-ghost" type="button">离开房间</button>
+      </div>
+
+      <div id="lan-step-guest" class="lan-step hidden">
+        <p class="lan-lead">输入房主屏幕上显示的 4 位房间码：</p>
+        <input id="lan-code" class="lan-input" maxlength="4" placeholder="房间码" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <p id="lan-guest-status" class="lan-status-text"></p>
+        <button id="btn-lan-join" class="mbtn" type="button">加入房间</button>
+        <button id="btn-lan-back" class="mbtn mbtn-ghost" type="button">返回</button>
+      </div>
+
+      <p id="lan-err" class="lan-err"></p>
+      <p class="lan-tip">房主是 1P（WASD · 空格 · J · L · E），访客是 2P（方向键 · 右Shift · / · . · ;）。<br>联机期间不写入本地存档。</p>
+    </div>
+  </div>
+
+  <!-- 联机提示（重连 / 房间关闭） -->
+  <div id="lan-notice" class="overlay hidden">
+    <div class="lan-notice-box">
+      <p id="lan-notice-text"></p>
+      <button id="lan-notice-btn" class="pbtn hidden" type="button">返回标题</button>
+    </div>
+  </div>
+
+  <!-- 联机状态胶囊（游戏中显示） -->
+  <div id="lan-status" class="hidden">
+    <span id="lan-status-text"></span>
+    <button id="lan-leave-btn" class="lan-leave-btn" type="button">离开</button>
   </div>
 
   <!-- 对话 / 提示框 -->
@@ -137,6 +192,8 @@
   <div id="btn-fullscreen" class="fsbtn hidden">全屏</div>
   <!-- 音乐开关（始终可见；点击或按 M 静音/恢复） -->
   <div id="btn-mute" class="mutebtn" title="背景音乐开关（M）">🔊</div>
+  <!-- 语言切换（中文 / English；仅标题页显示，切换后刷新页面；由 i18n.js 控制） -->
+  <button id="btn-lang" class="lbtn" type="button" title="Switch to English">EN</button>
 
   <!-- 触屏虚拟按键（pointer: coarse 设备或 ?touch=1 时显示） -->
   <div id="touch-ui" class="hidden">
@@ -174,7 +231,10 @@
 <script src="js/world.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/music.js"></script>
-    <script src="js/main.js"></script>
+<script src="js/main.js"></script>
 <script src="js/touch.js"></script>
+<script src="js/net.js"></script>
+<script src="js/i18n-en.js"></script>
+<script src="js/i18n.js"></script>
 </body>
 </html>
