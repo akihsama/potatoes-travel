@@ -162,5 +162,14 @@ Approximately 80% of the visual assets in this repository were generated using
 AI tools and subsequently curated, edited, or integrated by the author.
 No exclusive copyright is claimed over purely AI-generated raw outputs;
 however, the overall compilation, game code, design, and manually created or
-heavily modified assets remain All Rights Reserved by [Your Name or Studio Name].
+heavily modified assets remain All Rights Reserved by akihsama.
 Please do not extract and redistribute the packaged game assets directly.
+## License
+
+Copyright (c) 2026 akihsama. All rights reserved.
+
+- The source code, game design, documentation and manually created or substantially modified assets are proprietary; no license is granted to reuse or redistribute them without prior written permission.
+- The individual, unmodified AI-generated raw outputs (approximately 80% of the art) are dedicated to the public domain under CC0 1.0 where any rights might exist in them.
+- Third-party libraries, fonts, audio or artwork remain the property of their respective owners and are subject to their own licenses (see THIRD_PARTY_NOTICES.md or the relevant folder's license file).
+
+The full license text is in [LICENSE](LICENSE).
