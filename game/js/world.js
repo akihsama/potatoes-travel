@@ -17,6 +17,7 @@ PT.world = {
     const S = PT.DATA.scenes[id];
     if (!S) return;
     this.current = id;
+    if (id === 'meadow' && PT.ensureAsset) PT.ensureAsset('prop_fountain');
     this.grounds = S.ground.map(g => Object.assign({}, g));
     this.plats = S.plats.map(p => Object.assign({}, p));
     this.exits = S.exits.map(e => Object.assign({}, e));

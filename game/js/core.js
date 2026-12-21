@@ -264,7 +264,7 @@ PT.BOOT_ASSETS = [
   'scene_cabin',
   'pose_idle', 'pose_roll', 'pose_bounce', 'pose_dash', 'pose_squash', 'pose_glow',
   'pose_idle_nosp', 'pose_roll_nosp', 'pose_bounce_nosp', 'pose_dash_nosp', 'pose_squash_nosp', 'pose_glow_nosp',
-  'ui_heart', 'ui_stamina', 'ui_clock', 'ui_slot', 'ui_diary', 'ui_signpost',
+  'ui_heart', 'ui_stamina', 'ui_clock', 'ui_slot', 'ui_diary', 'ui_signpost', 'prop_fountain',
   'item_lightbomb', 'item_bounce', 'item_shell', 'item_incense', 'item_sunbottle',
   'res_moss', 'res_wood', 'res_spring', 'res_stone', 'res_laurel', 'res_moonflower', 'res_dew', 'res_star',
 ];
