@@ -59,19 +59,56 @@ Boss 没有可见形体，分**三层护壳**（每层 45 HP，共 135）。靠�
 | 桌面 | A/D 或 ←/→ 移动 · 空格/W/↑ 跳 · J 冲刺 · K 滚动 · L 微光 · E 交互 · 1-5 物品 · Tab 日记 · B 图鉴 · Esc 面板 |
 | 触屏 | 左下虚拟摇杆（上推=跳，8 向斜移）· 右侧 E/J/K/L/跳键 · 物品槽 · 日记/图鉴/面板钮 · 靠近野生影鼠时出现 R 驯化键 |
 
+## 局域网双人联机（LAN Co-op）
+
+两台设备连同一个 Wi-Fi / 局域网，一台当房主、一台当访客，一起在永夜里旅行。
+
+| 项目 | 说明 |
+|---|---|
+| 拓扑 | 房主浏览器（权威模拟，1P） ⇄ `server/relay.cjs`（静态站点 + WebSocket 房间中继） ⇄ 访客浏览器（2P 输入 + 渲染） |
+| 房间 | 4 位房间码；每房间最多 2 人（1 房主 + 1 访客）；访客掉线期间房主端自动暂停，重连后继续 |
+| 角色 | 房主 = 1P（WASD · 空格 · J · L · E）；访客 = 2P（方向键 · 右Shift · / · . · ;） |
+| 存档 | 联机期间不写 localStorage，避免覆盖单人存档；联机进度以房主内存为准，结束即散 |
+| 依赖 | 仅需 Node.js ≥ 16（`relay.cjs` 零第三方依赖）；Windows 包已内置 `runtime\node.exe` |
+
+### 快速开始（Windows，推荐）
+
+1. 解压 `potato-travel-lan-win.zip` 到任意文件夹，双击根目录的 **`start-lan.cmd`**。
+2. 启动器会用内置的 `runtime\node.exe` 启动 `server/relay.cjs`，并自动用默认浏览器打开 `http://127.0.0.1:8899/`（端口被占用时自动顺延）。
+3. 黑窗口里会打印本机地址和「同一 Wi-Fi 的朋友」地址，把后者发给朋友。
+4. 房主：游戏标题页点「局域网联机」→「创建房间（我是房主）」→ 把屏幕上的 4 位房间码告诉朋友。
+5. 朋友：在同一 Wi-Fi 下用浏览器打开你给的地址 →「局域网联机」→「加入房间（我是访客）」→ 输入房间码 → 房主点「开始冒险」。
+6. 结束：关掉黑窗口（或 Ctrl+C）即停止服务。
+
+> 朋友打不开？Windows 防火墙首次弹窗请点「允许访问」（勾选专用网络）。手机热点 / 校园网 / 公司网可能开启了 AP 隔离，此时设备之间互相不可见，请换一个普通路由器 Wi-Fi 再试。
+
+### 其他启动方式
+
+- 已有 Node.js：在仓库根目录执行 `node launcher.cjs`（或 `node server/relay.cjs --open`），效果同上。
+- 只想要网页版：`cd game && python3 -m http.server 8899`，然后打开 `http://localhost:8899/`。纯静态托管（GitHub Pages / itch.io）只能单人玩，联机需要能运行 `relay.cjs` 的机器。
+- 指定端口：`start-lan.cmd --port 9000`；不自动打开浏览器：`start-lan.cmd --no-open`。
+- 健康检查：`GET /api/info` 返回 `{app, version, port, ips}`。
+
+## 加载优化（P1）
+
+- 分级加载：先只等标题图（`scene_title`）→ 标题页立即可见；随后加载首屏素材组（木屋场景 + 角色姿势 + 图标 + 初始道具，`PT.BOOT_ASSETS`）→ 加载完成前「开始游戏 / 继续 / 局域网联机」按钮保持禁用并显示「正在点亮灯芯…… N%」；其余素材（其他场景、音乐等）在 `load` 之后用 `requestIdleCallback` 低并发（2）后台预载，不阻塞标题。
+- 进入其他场景时用 `PT.ensureScene(sceneId, cb)` 按需等待该场景底图就绪；继续游戏时若存档场景尚未后台加载完，也会等待后再进场。
+
 ## 目录结构
 
 ```
-土豆旅行/
+potatoes-travel/
 ├── README.md             本说明
-├── manifest.json         完整清单（尺寸/体积/sha1 校验值）
-├── 素材总览.html         浏览器打开即可翻看全部素材
+├── start-lan.cmd         Windows 双击启动器（用 runtime\node.exe，找不到则退回系统 node）
+├── launcher.cjs          跨平台启动器：拉起 relay.cjs、打印本机/局域网地址、打开浏览器
 ├── game/                 游戏本体（纯静态站点，无构建依赖）
 │   ├── index.html        入口
-│   ├── css/style.css     全部样式（含触屏控件）
-│   ├── js/               11 个模块：core/data/world/entities/player/ui/daynight/save/audio/main/touch
-│   └── assets/           48 PNG 运行时素材
-└── assets/               素材归档（与 game/assets 同源）
+│   ├── css/style.css     全部样式（含触屏控件与联机大厅）
+│   ├── js/               15 个模块：core/data/world/entities/player/ui/daynight/save/music/main/touch/input/i18n/i18n-en/net
+│   └── assets/           场景/角色/敌人/道具/UI PNG + music/*.mp3（assets/manifest.json 为素材清单）
+├── server/
+│   └── relay.cjs         零依赖 Node 服务：静态站点 + /ws WebSocket 房间中继 + /api/info
+└── runtime/              （仅 Windows 打包版）内置 node.exe，供 start-lan.cmd 使用
 ```
 
 ## 规格总览
@@ -106,3 +143,24 @@ Boss 没有可见形体，分**三层护壳**（每层 45 HP，共 135）。靠�
 | HUD | `ui_heart` / `ui_stamina` / `ui_clock` / `ui_slot` |
 | 日记/图鉴 | `ui_diary` + `expr_normal` |
 | 昼夜/光照 | 场景全套 + `ui_clock` |
+
+---
+
+## English (Localization)
+
+This build is **bilingual (中文 / English)**. Language is chosen automatically from the browser language (`zh*` → Chinese, anything else → English) and can be forced with `?lang=en` or `?lang=zh`; the title screen has a 中文 / EN toggle in the top-left corner (choice is remembered). Switching language reloads the page, so switch on the title screen.
+
+- **Run locally (single player):** `cd game && python3 -m http.server 8899`, then open `http://localhost:8899/`
+- **LAN Co-op (Windows package):** unzip `potato-travel-lan-win.zip`, double-click `start-lan.cmd`. It starts `server/relay.cjs` with the bundled `runtime\node.exe` and opens `http://127.0.0.1:8899/` (next free port if busy). The console prints the LAN URL to give to your friend. Host: title → LAN Co-op → Create Room, share the 4-character room code. Guest: same Wi-Fi → open the LAN URL → LAN Co-op → Join Room → enter the code. Host clicks Start Adventure. Host plays 1P (WASD / Space / J / L / E); guest plays 2P (Arrow keys / Right Shift / / / . / ;). Only 2 players per room; if the guest drops, the host pauses and waits for reconnect; online sessions never write the single-player save. Allow Node through Windows Firewall on first run; networks with AP isolation (some hotspots / campus Wi-Fi) cannot reach each other.
+- **Desktop controls:** A/D or ←/→ move · Space/W/↑ jump · J dash · K roll · L glow · E interact · 1-5 items · Tab journal · B bestiary · Esc/Q close panel
+- **Touch controls:** left virtual stick (push up = jump) · right buttons for jump, dash (J), action (E), glow (L), items and Journal / Bestiary · R tame button appears near wild shade rats. Rotate the phone to landscape.
+- **Content:** 6 scenes (Cabin, Yard, Alchemy Meadow, Grasslands, Deep Woods, Arena), 8 gatherable resources, 6 alchemy recipes (5 potions + Rat Bait), 3 alchemy parts, 6 diary pages, a 4-entry bestiary, a three-layer boss ("The Unnameable") and a dawn ending + post-ending letter.
+- **English files:** `game/js/i18n-en.js` holds the full translation table; `game/js/i18n.js` is the display-layer engine (wraps DOM text, toasts, dialogs, floating combat text and Canvas `fillText`/`strokeText`). Chinese mode passes through untouched.
+- **itch.io:** upload the contents of the `game/` folder as an HTML5 project (this zip is flat: `index.html` at the root). Set the embed size to e.g. 1280×853 (3:2). No external network requests, no build step.
+AI-Generated Assets Disclosure:
+Approximately 80% of the visual assets in this repository were generated using
+AI tools and subsequently curated, edited, or integrated by the author.
+No exclusive copyright is claimed over purely AI-generated raw outputs;
+however, the overall compilation, game code, design, and manually created or
+heavily modified assets remain All Rights Reserved by [Your Name or Studio Name].
+Please do not extract and redistribute the packaged game assets directly.
