@@ -1,44 +1,48 @@
 Copyright (c) 2026 akihsama. All rights reserved.
 
-This repository contains proprietary source code, game design, assets, and
-documentation owned by akihsama (the "Work").
+This repository contains the game, source code, design, curated assets, and
+documentation compiled and published by akihsama (the "Work").
 
-1. Code, Design, and Human-Authored Content (All Rights Reserved)
-Except as expressly stated below for purely AI-generated raw outputs and
-third-party assets, no license or permission is granted to use, copy, modify,
-merge, publish, distribute, sublicense, sell, or create derivative works from
-the source code, overall compilation, game design, narrative, or any manually
-created or substantially modified assets, without prior written permission from
-the copyright holder.
+1. Game Compilation, Design, and Processed Content (All Rights Reserved)
 
-Viewing this repository on GitHub (or via GitHub's platform features such as
-forking for personal viewing solely as permitted by GitHub's Terms of Service)
-does not grant any license to reuse or redistribute the proprietary parts of
-the Work.
+Except as expressly stated in Section 2, no license or permission is granted
+to use, copy, modify, merge, publish, distribute, sublicense, sell, or create
+derivative works from the overall compilation, game design, narrative, source
+code, documentation, or any curated, edited, or integrated asset in this
+repository, without prior written permission from the copyright holder.
 
-2. Purely AI-Generated Raw Assets (CC0 1.0)
-Certain visual assets in this repository (approximately 80% of the game's art)
-were generated using AI tools and subsequently curated or integrated into the
-game. To the extent any rights might exist in the purely AI-generated raw
-outputs, they are dedicated to the public domain under the Creative Commons
-CC0 1.0 Universal license:
-https://creativecommons.org/publicdomain/zero/1.0/
+This includes all files under game/assets/, including assets that were
+originally generated with AI tools and subsequently cropped, background-removed,
+sliced, composited, annotated, or otherwise processed or integrated into the
+game.
 
-Please note that this CC0 dedication applies ONLY to the individual,
-unmodified AI-generated raw outputs themselves. It does not grant any rights
-to the game as a whole, its code, branding, UI layout, overall artistic
-compilation, or any manually drawn or substantially edited assets.
+Viewing this repository on GitHub, or using GitHub platform features such as
+forking solely as permitted by GitHub's Terms of Service, does not grant any
+license to reuse or redistribute the proprietary parts of the Work. You may not
+extract and redistribute the packaged game assets as standalone files or as part
+of another project.
 
-3. Third-Party Assets
-Any third-party libraries, fonts, audio, artwork, or other assets included in
-this repository remain the property of their respective owners and are subject
-to their own licenses. See THIRD_PARTY_NOTICES.md (or the relevant folder's
-license file) for details.
+2. AI-Generated Raw Outputs
+
+Raw, unmodified AI-generated outputs are not distributed in this repository and
+are not licensed under this file. If the copyright holder separately publishes
+raw outputs and expressly marks them as CC0 1.0, that dedication applies only to
+the unmodified files identified at that publication location, and does not
+apply to any edited, processed, integrated, or compiled asset in this
+repository.
+
+3. Third-Party Assets and Trademarks
+
+Third-party libraries, fonts, audio, artwork, or other assets remain subject to
+their own licenses and are not licensed by this file. No license is granted to
+use the names 《土豆旅行》, "Potato Odyssey", the game logo, character names, or
+any other trademark or branding of the copyright holder.
 
 4. Disclaimer
+
 THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
 DAMAGES, OR OTHER LIABILITY ARISING FROM THE USE OF OR INABILITY TO USE
 THE WORK.
 
-Contact: https://github.com/akihsama
+Contact: https://github.com/akihsama/potatoes-travel/issues
