@@ -1,0 +1,44 @@
+Copyright (c) 2026 akihsama. All rights reserved.
+
+This repository contains proprietary source code, game design, assets, and
+documentation owned by akihsama (the "Work").
+
+1. Code, Design, and Human-Authored Content (All Rights Reserved)
+Except as expressly stated below for purely AI-generated raw outputs and
+third-party assets, no license or permission is granted to use, copy, modify,
+merge, publish, distribute, sublicense, sell, or create derivative works from
+the source code, overall compilation, game design, narrative, or any manually
+created or substantially modified assets, without prior written permission from
+the copyright holder.
+
+Viewing this repository on GitHub (or via GitHub's platform features such as
+forking for personal viewing solely as permitted by GitHub's Terms of Service)
+does not grant any license to reuse or redistribute the proprietary parts of
+the Work.
+
+2. Purely AI-Generated Raw Assets (CC0 1.0)
+Certain visual assets in this repository (approximately 80% of the game's art)
+were generated using AI tools and subsequently curated or integrated into the
+game. To the extent any rights might exist in the purely AI-generated raw
+outputs, they are dedicated to the public domain under the Creative Commons
+CC0 1.0 Universal license:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Please note that this CC0 dedication applies ONLY to the individual,
+unmodified AI-generated raw outputs themselves. It does not grant any rights
+to the game as a whole, its code, branding, UI layout, overall artistic
+compilation, or any manually drawn or substantially edited assets.
+
+3. Third-Party Assets
+Any third-party libraries, fonts, audio, artwork, or other assets included in
+this repository remain the property of their respective owners and are subject
+to their own licenses. See THIRD_PARTY_NOTICES.md (or the relevant folder's
+license file) for details.
+
+4. Disclaimer
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES, OR OTHER LIABILITY ARISING FROM THE USE OF OR INABILITY TO USE
+THE WORK.
+
+Contact: https://github.com/akihsama
