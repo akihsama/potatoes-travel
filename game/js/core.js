@@ -189,6 +189,7 @@ PT.MANIFEST = {
   ui_slot: 'assets/ui/ui_slot.png',
   ui_diary: 'assets/ui/ui_diary.png',
   ui_signpost: 'assets/ui/ui_signpost.png',
+  prop_fountain: 'assets/ui/prop_fountain.png',
   // 场景
   scene_cabin: 'assets/scenes/scene1_cabin.png',
   scene_yard: 'assets/scenes/scene1_yard.png',
