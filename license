@@ -1,0 +1,63 @@
+Copyright (c) 2026 akihsama. All rights reserved.
+
+This repository contains proprietary source code, game design, narrative,
+documentation, and processed or curated visual and audio assets owned by
+akihsama (the "Work").
+
+1. Proprietary Content (All Rights Reserved)
+
+Except as expressly stated in Section 2 or Section 3, no license or permission
+is granted to use, copy, modify, merge, publish, distribute, sublicense, sell,
+or create derivative works from the source code, overall compilation, game
+design, narrative, documentation, or any curated, edited, or integrated assets,
+without prior written permission from the copyright holder.
+
+Viewing this repository on GitHub, or forking it through GitHub's platform
+features solely as permitted by GitHub's Terms of Service, does not grant any
+license to reuse or redistribute the proprietary parts of the Work.
+
+You may not extract and redistribute the packaged game assets, including assets
+under game/assets/, as standalone files or as part of another project.
+
+2. AI-Assisted Assets
+
+Some visual assets were generated with AI tools and subsequently cropped,
+background-removed, sliced, composited, annotated, or otherwise curated and
+integrated into the game. Those processed assets are part of the Work and are
+All Rights Reserved under Section 1.
+
+Raw, unmodified AI-generated outputs are not distributed in this repository and
+are not dedicated to the public domain by this file. If the copyright holder
+publishes raw outputs separately and expressly marks them as CC0 1.0, that
+dedication applies only to those unmodified files at that publication location.
+
+This license does not grant any rights to third-party characters, trademarks,
+logos, or copyrighted works. Users are responsible for ensuring their use does
+not infringe third-party rights.
+
+3. Third-Party Assets
+
+Third-party libraries, fonts, audio, artwork, or other assets remain the
+property of their respective owners and are subject to their own licenses.
+See THIRD_PARTY_NOTICES.md for the current list.
+
+4. No Trademark License
+
+No license is granted to use the names 《土豆旅行》, "Potato Odyssey", the game
+logo, character names, or any other trademark or branding of the copyright
+holder.
+
+5. Contributions
+
+External contributions are not accepted unless separately agreed in writing
+with the copyright holder. Please do not submit pull requests containing
+third-party code or assets without prior permission.
+
+6. Disclaimer
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES, OR OTHER LIABILITY ARISING FROM THE USE OF OR INABILITY TO USE THE
+WORK.
+
+Contact: https://github.com/akihsama/potatoes-travel/issues
