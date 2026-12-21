@@ -430,27 +430,28 @@ PT.world = {
       } else if (pr.type === 'fountain') {
         // 希腊古典炼金喷泉（透明 PNG 素材 + 柔和青光光晕 + 动态水光点缀）
         const fx = pr.x, fy = pr.y, t = performance.now() / 1000;
-        const ag = ctx.createRadialGradient(fx, fy - 150, 12, fx, fy - 150, 260);
+        // 高度 548px（原 320px × 1.71）：底部 fy+10=940，顶点落在 y=392，恰好触及画面上方黄金比例线（1024×0.382≈391）
+        const ag = ctx.createRadialGradient(fx, fy - 250, 16, fx, fy - 250, 360);
         ag.addColorStop(0, 'rgba(110,225,215,.22)');
         ag.addColorStop(1, 'rgba(110,225,215,0)');
         ctx.fillStyle = ag;
-        ctx.fillRect(fx - 260, fy - 420, 520, 480);
-        // 底部接触投影
+        ctx.fillRect(fx - 360, fy - 620, 720, 680);
+        // 底部接触投影（随喷泉放大同步加宽）
         ctx.save();
         ctx.globalAlpha = 0.42;
         ctx.fillStyle = '#070a10';
         ctx.beginPath();
-        ctx.ellipse(fx, fy + 2, 138, 16, 0, 0, Math.PI * 2);
+        ctx.ellipse(fx, fy + 2, 208, 22, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
         // 绘制透明底喷泉精灵（底部对齐地面 fy）
-        PT.drawImg(ctx, 'prop_fountain', fx, fy + 10, 320);
-        // 轻柔的动态水光微粒
+        PT.drawImg(ctx, 'prop_fountain', fx, fy + 10, 548);
+        // 轻柔的动态水光微粒（同步上移并放大飘升范围）
         ctx.save();
-        for (let i = 0; i < 4; i++) {
-          const ph = (t * 0.7 + i * 0.25) % 1;
+        for (let i = 0; i < 5; i++) {
+          const ph = (t * 0.7 + i * 0.2) % 1;
           ctx.fillStyle = 'rgba(175,248,255,' + (0.65 * (1 - ph)).toFixed(2) + ')';
-          ctx.fillRect(fx + Math.sin(t * 2.1 + i * 1.9) * 32, fy - 110 - ph * 115, 3, 3);
+          ctx.fillRect(fx + Math.sin(t * 2.1 + i * 1.9) * 48, fy - 200 - ph * 190, 4, 4);
         }
         ctx.restore();
       } else if (pr.type === 'chest') {
