@@ -231,7 +231,10 @@ PT.world = {
   goTo(to, at) {
     if (this.freeze) return;
     this.freeze = true;
+    let started = false;
     const start = () => {
+      if (started) return;
+      started = true;
       this.transition = {
         t: 0, dur: 0.5,
         after: () => { this.load(to, at); this.freeze = false; },
@@ -241,6 +244,8 @@ PT.world = {
     this.transition = null;
     PT.ui.toast('正在前往下一处……');
     PT.ensureScene(to, () => { start(); });
+    // 兜底：底图加载挂起或失败时也继续切场景，避免永久卡在门口
+    setTimeout(start, 1500);
   },
 
   onPlayerDeath() {
@@ -339,11 +344,56 @@ PT.world = {
     else { ctx.fillStyle = '#0d0a14'; ctx.fillRect(0, 0, PT.W, PT.H); }
 
     // 平台可视化（细长的深色岩沿）
+    const platThemes = {
+      cabin:  { body: '#4a311f', rim: '#8f6745', detail: '#2d1c10', accent: '#c29263', mode: 'wood' },
+      yard:   { body: '#3b3746', rim: '#7b7285', detail: '#24212c', accent: '#5a7d60', mode: 'stone' },
+      meadow: { body: '#273a38', rim: '#5e8a7d', detail: '#182625', accent: '#8ad4b8', mode: 'moss' },
+      grass:  { body: '#252e42', rim: '#5c7094', detail: '#151b29', accent: '#7fa4d9', mode: 'stone' },
+      forest: { body: '#281d38', rim: '#6f548c', detail: '#171022', accent: '#99e08c', mode: 'moss' },
+      arena:  { body: '#1a1326', rim: '#6a78c9', detail: '#0d0914', accent: '#b7c8ff', mode: 'crystal' },
+    };
+    const pt = platThemes[this.current] || platThemes.grass;
     for (const pl of this.plats) {
-      ctx.fillStyle = 'rgba(20,14,34,.55)';
-      ctx.fillRect(pl.x, pl.y, pl.w, 14);
-      ctx.fillStyle = 'rgba(150,120,220,.35)';
+      // 下方柔和渐变阴影
+      const sh = ctx.createLinearGradient(0, pl.y + 12, 0, pl.y + 34);
+      sh.addColorStop(0, 'rgba(6,4,12,.52)');
+      sh.addColorStop(1, 'rgba(6,4,12,0)');
+      ctx.fillStyle = sh;
+      ctx.fillRect(pl.x + 4, pl.y + 12, pl.w - 8, 22);
+      // 主体低对比岩沿/木板
+      ctx.save();
+      ctx.globalAlpha = 0.88;
+      ctx.fillStyle = pt.body;
+      ctx.fillRect(pl.x, pl.y + 2, pl.w, 12);
+      ctx.fillStyle = pt.detail;
+      ctx.fillRect(pl.x, pl.y + 12, pl.w, 4);
+      ctx.fillStyle = pt.rim;
       ctx.fillRect(pl.x, pl.y, pl.w, 3);
+      // 场景化像素细节点缀
+      if (pt.mode === 'wood') {
+        ctx.fillStyle = pt.detail;
+        for (let sx = pl.x + 36; sx < pl.x + pl.w - 16; sx += 44) ctx.fillRect(sx, pl.y + 3, 2, 10);
+        ctx.fillStyle = pt.accent;
+        for (let sx = pl.x + 10; sx < pl.x + pl.w - 10; sx += 44) ctx.fillRect(sx, pl.y + 5, 2, 2);
+      } else if (pt.mode === 'moss') {
+        ctx.fillStyle = pt.accent;
+        ctx.globalAlpha = 0.55;
+        for (let sx = pl.x + 12; sx < pl.x + pl.w - 16; sx += 34) {
+          ctx.fillRect(sx, pl.y - 1, 8, 2);
+          ctx.fillRect(sx + 2, pl.y + 2, 3, 4);
+        }
+      } else if (pt.mode === 'crystal') {
+        ctx.fillStyle = pt.accent;
+        ctx.globalAlpha = 0.5;
+        for (let sx = pl.x + 20; sx < pl.x + pl.w - 20; sx += 52) ctx.fillRect(sx, pl.y + 1, 10, 2);
+      } else {
+        ctx.fillStyle = pt.detail;
+        for (let sx = pl.x + 28; sx < pl.x + pl.w - 14; sx += 38) ctx.fillRect(sx, pl.y + 3, 2, 9);
+        ctx.fillStyle = pt.accent;
+        ctx.globalAlpha = 0.45;
+        for (let sx = pl.x + 10; sx < pl.x + pl.w - 14; sx += 64) ctx.fillRect(sx, pl.y - 1, 6, 2);
+      }
+      ctx.restore();
     }
 
     // 浓雾（森林）
@@ -784,3 +834,4 @@ PT.world = {
     }
   },
 };
+//（注：内容由AI生成）
