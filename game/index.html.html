@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>土豆旅行 · Potato Travel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='33' rx='26' ry='20' fill='%23c98a4b'/%3E%3Cellipse cx='32' cy='31' rx='22' ry='15' fill='%23e0aa6b'/%3E%3Ccircle cx='24' cy='28' r='2.5' fill='%238a5a2b'/%3E%3Ccircle cx='39' cy='35' r='2.5' fill='%238a5a2b'/%3E%3Ccircle cx='36' cy='25' r='1.8' fill='%238a5a2b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="debug-gate" style="position:fixed;inset:0;z-index:99999;background:#0b0e18;color:#f3ead3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;">
+  <div style="font-size:18px;letter-spacing:2px;">调试预览 · 请输入访问密钥</div>
+  <input id="gate-input" type="password" placeholder="输入密钥后回车" style="padding:10px 14px;border-radius:8px;border:1px solid #3a405a;background:#14192a;color:#fff;font-size:15px;width:220px;outline:none;">
+  <button id="gate-btn" style="padding:8px 24px;border-radius:8px;border:0;background:#d9a45b;color:#141414;font-weight:600;cursor:pointer;">进入</button>
+  <div id="gate-err" style="color:#f07c7c;font-size:13px;min-height:18px;"></div>
+</div>
+<script>
+(function(){
+  const HASH = '696f56b161007efff7c25c3136f0f4083f3cf5cb33ac720d7744f3f506c48a88';
+  const gate = document.getElementById('debug-gate');
+  if (sessionStorage.getItem('pt_debug_ok') === '1') { gate.remove(); return; }
+  async function sha256(str){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+  async function check(){
+    const val = document.getElementById('gate-input').value;
+    if ((await sha256(val)) === HASH) {
+      sessionStorage.setItem('pt_debug_ok', '1');
+      gate.remove();
+    } else {
+      document.getElementById('gate-err').textContent = '密钥不正确';
+    }
+  }
+  document.getElementById('gate-btn').onclick = check;
+  document.getElementById('gate-input').onkeydown = e => { if (e.key === 'Enter') check(); };
+})();
+</script>
+<div id="stage">
+  <canvas id="game" width="1536" height="1024"></canvas>
+
+  <!-- 标题画面 -->
+  <div id="title" class="overlay">
+    <div class="title-box">
+      <h1>土豆旅行</h1>
+      <p class="tagline">—— 在永夜里，把自己活成一盏灯 ——</p>
+      <button id="btn-new" class="mbtn">独自旅行</button>
+      <button id="btn-new-duo" class="mbtn">双人同行</button>
+      <button id="btn-continue" class="mbtn">继续旅程</button>
+      <button id="btn-lan" class="mbtn">局域网联机</button>
+      <p id="boot-tip" class="hint boot-tip hidden"></p>
+      <p class="hint">1P：WASD · 空格(跳) · J(冲) · K(滚/压) · L(光) · E(交互) ｜ 2P：方向键 · 右Shift(跳) · /(冲) · .(光) · ;(交互)</p>
+    </div>
+  </div>
+
+  <!-- 局域网联机大厅（N1：建房 / 房间码加入） -->
+  <div id="lan-lobby" class="overlay hidden">
+    <div class="panel lan-panel">
+      <div class="panel-head">
+        <h2>🏮 局域网联机</h2>
+        <button id="btn-lan-close" class="pbtn" type="button">✕ 关闭</button>
+      </div>
+
+      <div id="lan-step-choose" class="lan-step">
+        <p class="lan-lead">同一个 Wi-Fi / 局域网里的两台设备，一起在永夜里旅行。<br>房主运行游戏，朋友作为访客加入。</p>
+        <button id="btn-lan-mode-host" class="mbtn" type="button">创建房间（我是房主）</button>
+        <button id="btn-lan-mode-guest" class="mbtn" type="button">加入房间（我是访客）</button>
+        <p id="lan-url-hint" class="lan-tip"></p>
+      </div>
+
+      <div id="lan-step-host" class="lan-step hidden">
+        <p class="lan-lead">房间已创建。让朋友用同一局域网打开游戏 →「局域网联机」→「加入房间」，输入下面的房间码：</p>
+        <div id="lan-code-big" class="lan-code">····</div>
+        <p id="lan-guest-count" class="lan-tip">等待玩家加入（0/1）</p>
+        <p id="lan-host-status" class="lan-status-text">正在创建房间……</p>
+        <p class="lan-tip">朋友的浏览器打开：<b id="lan-host-url"></b></p>
+        <button id="btn-lan-start" class="mbtn" type="button" disabled>开始冒险</button>
+        <button id="btn-lan-leave" class="mbtn mbtn-ghost" type="button">离开房间</button>
+      </div>
+
+      <div id="lan-step-guest" class="lan-step hidden">
+        <p class="lan-lead">输入房主屏幕上显示的 4 位房间码：</p>
+        <input id="lan-code" class="lan-input" maxlength="4" placeholder="房间码" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <p id="lan-guest-status" class="lan-status-text"></p>
+        <button id="btn-lan-join" class="mbtn" type="button">加入房间</button>
+        <button id="btn-lan-back" class="mbtn mbtn-ghost" type="button">返回</button>
+      </div>
+
+      <p id="lan-err" class="lan-err"></p>
+      <p class="lan-tip">房主是 1P（WASD · 空格 · J · L · E），访客是 2P（方向键 · 右Shift · / · . · ;）。<br>联机期间不写入本地存档。</p>
+    </div>
+  </div>
+
+  <!-- 联机提示（重连 / 房间关闭） -->
+  <div id="lan-notice" class="overlay hidden">
+    <div class="lan-notice-box">
+      <p id="lan-notice-text"></p>
+      <button id="lan-notice-btn" class="pbtn hidden" type="button">返回标题</button>
+    </div>
+  </div>
+
+  <!-- 联机状态胶囊（游戏中显示） -->
+  <div id="lan-status" class="hidden">
+    <span id="lan-status-text"></span>
+    <button id="lan-leave-btn" class="lan-leave-btn" type="button">离开</button>
+  </div>
+
+  <!-- 对话 / 提示框 -->
+  <div id="dialog" class="overlay hidden">
+    <div class="dialog-box">
+      <p id="dialog-text"></p>
+      <span class="dialog-next">按 E / 回车 继续 ▸</span>
+    </div>
+  </div>
+
+  <!-- 休息选择（床交互：睡到清晨 / 小憩 8 小时） -->
+  <div id="sleep-choice" class="overlay hidden">
+    <div class="sleep-box">
+      <h2>🛏 休息一下</h2>
+      <p id="sleep-tip" class="sleep-tip"></p>
+      <button id="btn-sleep-full" class="mbtn">睡到清晨</button>
+      <button id="btn-sleep-nap" class="mbtn">小憩 8 小时</button>
+      <button id="btn-sleep-cancel" class="mbtn mbtn-ghost">再想想</button>
+      <p class="hint">Esc / Q 取消</p>
+    </div>
+  </div>
+
+  <!-- 炼金台 -->
+  <div id="craft" class="overlay hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>⚗ 炼金台</h2>
+        <button id="btn-craft-close" class="pbtn">✕ 关闭</button>
+      </div>
+      <div id="craft-res" class="res-bar"></div>
+      <div id="craft-list"></div>
+      <p class="hint">点击配方炼制 · 数字键 1-5 使用物品 · Q / Esc 关闭</p>
+      <p class="hint hint-scroll">↑ 上下滑动查看更多配方 · 点 ✕ 关闭</p>
+    </div>
+  </div>
+
+  <!-- 日记 -->
+  <div id="diary" class="overlay hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>📖 旅行日记</h2>
+        <div class="head-btns">
+          <button id="btn-tutorial" class="pbtn">教程</button>
+          <button id="btn-diary-close" class="pbtn">✕</button>
+        </div>
+      </div>
+      <div id="diary-list"></div>
+      <p class="hint">Tab / I / Esc / Q 关闭</p>
+      <p class="hint hint-scroll">↑ 上下滑动查看更多 · 点 ✕ 关闭</p>
+    </div>
+  </div>
+
+  <!-- 教程：指示牌收录（按场景顺序展示全部文本） -->
+  <div id="tutorial" class="overlay hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>📖 教程 · 指示牌收录</h2>
+        <div class="head-btns">
+          <button id="btn-tutorial-back" class="pbtn">返回日记</button>
+          <button id="btn-tutorial-close" class="pbtn">✕</button>
+        </div>
+      </div>
+      <div id="tutorial-list"></div>
+      <p class="hint">Esc / Q 返回日记</p>
+      <p class="hint hint-scroll">↑ 上下滑动查看更多 · 点 ✕ 关闭</p>
+    </div>
+  </div>
+
+  <!-- 图鉴 -->
+  <div id="bestiary" class="overlay hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>🦉 永夜图鉴</h2>
+        <button id="btn-bestiary-close" class="pbtn">✕ 关闭</button>
+      </div>
+      <div id="bestiary-list"></div>
+      <p class="hint">B / Esc / Q 关闭</p>
+      <p class="hint hint-scroll">↑ 上下滑动查看更多 · 点 ✕ 关闭</p>
+    </div>
+  </div>
+
+  <!-- 结局 -->
+  <div id="ending" class="overlay hidden">
+    <div class="ending-box">
+      <p id="ending-text"></p>
+      <span id="ending-next" class="dialog-next hidden">按任意键 回到标题 ▸</span>
+    </div>
+  </div>
+
+  <!-- 结局彩蛋：壁炉灰烬中的遗书（永夜解除后房间壁炉可翻找） -->
+  <div id="letter-drop" class="hidden">
+    <div id="letter-drop-paper"></div>
+    <span class="letter-drop-label">一张烧毁半边的泛黄笔记</span>
+    <span class="letter-drop-tip">点击查看</span>
+  </div>
+  <div id="letter-view" class="overlay hidden">
+    <div class="letter-frame">
+      <div id="letter-paper"><div id="letter-text"></div></div>
+      <button id="btn-letter-close" class="pbtn">✕ 收起笔记</button>
+    </div>
+  </div>
+
+  <!-- 读取进度提示 -->
+  <div id="toast" class="hidden"></div>
+
+  <!-- 竖屏提示（触屏设备竖持时显示） -->
+  <div id="rotate-hint" class="hidden">
+    <div class="rotate-box">
+      <div class="rotate-icon">📱</div>
+      <p>请将手机横屏游玩</p>
+    </div>
+  </div>
+
+  <!-- 全屏按钮（触屏设备；标题与游玩态显示，由 touch.js 控制） -->
+  <div id="btn-fullscreen" class="fsbtn hidden">全屏</div>
+  <!-- 音乐开关（始终可见；点击或按 M 静音/恢复） -->
+  <div id="btn-mute" class="mutebtn" title="背景音乐开关（M）">🔊</div>
+  <!-- 语言切换（中文 / English；仅标题页显示，切换后刷新页面；由 i18n.js 控制） -->
+  <button id="btn-lang" class="lbtn" type="button" title="Switch to English">EN</button>
+
+  <!-- 触屏虚拟按键（pointer: coarse 设备或 ?touch=1 时显示） -->
+  <div id="touch-ui" class="hidden">
+    <!-- 左下：摇杆 -->
+    <div id="stick-base"><div id="stick-thumb"></div></div>
+    <!-- 右下：动作键组 -->
+    <div id="touch-right">
+      <div class="tr-row">
+        <div id="btn-diary" class="tbtn tbtn-mini">日记</div>
+        <div id="btn-bestiary" class="tbtn tbtn-mini">图鉴</div>
+      </div>
+      <div id="touch-slots"></div>
+      <div id="action-cluster">
+        <div class="acol">
+          <div id="btn-glow" class="tbtn tbtn-glow">光</div>
+          <div id="btn-dash" class="tbtn tbtn-dash">冲</div>
+        </div>
+        <div class="acol">
+          <div id="btn-action" class="tbtn tbtn-action">互</div>
+          <div id="btn-tame" class="tbtn tbtn-tame hidden">驯</div>
+        </div>
+        <div id="btn-jump" class="tbtn tbtn-jump">跳</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/input.js"></script>
+<script src="js/data.js"></script>
+<script src="js/save.js"></script>
+<script src="js/daynight.js"></script>
+<script src="js/player.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/world.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/music.js"></script>
+<script src="js/main.js"></script>
+<script src="js/touch.js"></script>
+<script src="js/net.js"></script>
+<script src="js/i18n-en.js"></script>
+<script src="js/i18n.js"></script>
+</body>
+</html>
