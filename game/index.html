@@ -2,12 +2,41 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>土豆旅行 · Potato Travel</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='33' rx='26' ry='20' fill='%23c98a4b'/%3E%3Cellipse cx='32' cy='31' rx='22' ry='15' fill='%23e0aa6b'/%3E%3Ccircle cx='24' cy='28' r='2.5' fill='%238a5a2b'/%3E%3Ccircle cx='39' cy='35' r='2.5' fill='%238a5a2b'/%3E%3Ccircle cx='36' cy='25' r='1.8' fill='%238a5a2b'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div id="debug-gate" style="position:fixed;inset:0;z-index:99999;background:#0b0e18;color:#f3ead3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif;">
+  <div style="font-size:18px;letter-spacing:2px;">调试预览 · 请输入访问密钥</div>
+  <input id="gate-input" type="password" placeholder="输入密钥后回车" style="padding:10px 14px;border-radius:8px;border:1px solid #3a405a;background:#14192a;color:#fff;font-size:15px;width:220px;outline:none;">
+  <button id="gate-btn" style="padding:8px 24px;border-radius:8px;border:0;background:#d9a45b;color:#141414;font-weight:600;cursor:pointer;">进入</button>
+  <div id="gate-err" style="color:#f07c7c;font-size:13px;min-height:18px;"></div>
+</div>
+<script>
+(function(){
+  const HASH = '696f56b161007efff7c25c3136f0f4083f3cf5cb33ac720d7744f3f506c48a88';
+  const gate = document.getElementById('debug-gate');
+  if (sessionStorage.getItem('pt_debug_ok') === '1') { gate.remove(); return; }
+  async function sha256(str){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+  }
+  async function check(){
+    const val = document.getElementById('gate-input').value;
+    if ((await sha256(val)) === HASH) {
+      sessionStorage.setItem('pt_debug_ok', '1');
+      gate.remove();
+    } else {
+      document.getElementById('gate-err').textContent = '密钥不正确';
+    }
+  }
+  document.getElementById('gate-btn').onclick = check;
+  document.getElementById('gate-input').onkeydown = e => { if (e.key === 'Enter') check(); };
+})();
+</script>
 <div id="stage">
   <canvas id="game" width="1536" height="1024"></canvas>
 
